@@ -6,8 +6,8 @@ import kotlinx.collections.immutable.persistentListOf
 
 
 data class ContactUI(
-    val id: String,
-    val imageUri: Uri? = null,
+    val id: Int,
+    val imageUri: String? = null,
     val fullName: String = "",
     val phoneNumbers: ImmutableList<PhoneNumber> = persistentListOf(),
     val emails: ImmutableList<Email> = persistentListOf(),

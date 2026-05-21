@@ -1,10 +1,13 @@
 package com.example.epamcomposecontactslist.data
 
-import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
 import android.content.res.Resources
 import android.database.Cursor
+import android.net.Uri
 import android.provider.ContactsContract
+import com.example.epamcomposecontactslist.domain.ContactItemUI
+import com.example.epamcomposecontactslist.domain.ContactUI
 import com.example.epamcomposecontactslist.domain.Repository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,51 +16,85 @@ class RepositoryImpl(
     val context: Context
 ) : Repository {
 
-    override suspend fun loadContacts(): List<ContactData> {
+    override suspend fun loadContacts(): List<ContactItemUI> {
+        val contactsList: MutableMap<String, ContactItemData> = mutableMapOf()
         val projection = arrayOf(
-            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
+            ContactsContract.Data.CONTACT_ID,
+            ContactsContract.Data.DISPLAY_NAME,
+            ContactsContract.Data.MIMETYPE,
+            ContactsContract.CommonDataKinds.Phone.TYPE,
             ContactsContract.CommonDataKinds.Phone.NUMBER,
-            ContactsContract.CommonDataKinds.Phone.PHOTO_URI
+            ContactsContract.CommonDataKinds.Email.TYPE,
+            ContactsContract.CommonDataKinds.Email.ADDRESS,
+            ContactsContract.Data.PHOTO_URI
         )
-        val contactsList: MutableList<ContactData> = mutableListOf()
         withContext(Dispatchers.IO) {
-            val cursor = context.contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            val dataCursor = context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
                 projection,
-                null,
-                null,
-                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY} ASC"
+                """
+                    (${ContactsContract.Data.MIMETYPE} = ?)
+                    OR
+                    (${ContactsContract.Data.MIMETYPE} = ?)
+                    """.trimIndent(),
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
+                    ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE
+                ),
+                ContactsContract.Data.DISPLAY_NAME + " ASC"
             )
-            cursor?.use {
+            
+            dataCursor?.use {
+                val idCol = it.getColumnIndexOrThrow(ContactsContract.Data.CONTACT_ID)
+                val fullNameCol = it.getColumnIndexOrThrow(ContactsContract.Data.DISPLAY_NAME)
+                val imageCol = it.getColumnIndexOrThrow(ContactsContract.Data.PHOTO_URI)
+                val mimetypeCol = it.getColumnIndexOrThrow(ContactsContract.Data.MIMETYPE)
+                val phoneCol = it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                val emailCol = it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Email.ADDRESS)
                 while (it.moveToNext()) {
-                    val id =
-                        it.getLong(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID))
-                    val fullName =
-                        it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY))
-                    val phoneNumber =
-                        it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER))
-                    val imageUri =
-                        it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.PHOTO_URI))
-                    contactsList.add(ContactData(
-                        id = id.toString(),
+                    val id = it.getString(idCol)
+                    val fullName = it.getString(fullNameCol)
+                    val imageUri = it.getString(imageCol)
+                    val contact = contactsList.getOrPut(id) { ContactItemData(
+                        id = id,
                         fullName = fullName,
-                        phoneNumbers = listOf(PhoneNumberData("Unspecified", phoneNumber)),
                         imageUri = imageUri
-                    ))
+                    )}
+
+                    when(it.getString(mimetypeCol)) {
+                        ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE -> {
+                            it.getString(phoneCol)?.let { phoneNumber ->
+                                contactsList[id] = contact.copy(phoneNumber = phoneNumber)
+                            }
+                        }
+                        ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE -> {
+                            it.getString(emailCol)?.let { emailAddress ->
+                                contactsList[id] = contact.copy(email = emailAddress)
+                            }
+                        }
+                    }
                 }
             }
         }
-        return contactsList
+        return contactsList.map { entry ->
+            entry.value.toContactItemUI()
+        }
     }
 
-    override suspend fun loadContact(contactId: String): ContactData {
-        val cursor = context.contentResolver.query(
+    override suspend fun loadContact(contactId: String): ContactUI {
+        val dataCursor = context.contentResolver.query(
             ContactsContract.Data.CONTENT_URI,
             null,
             "${ContactsContract.Data.CONTACT_ID} = ?",
             arrayOf(contactId),
             null
+        )
+        val imageCursor = context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.PHOTO_URI),
+            null,
+            null,
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY} ASC"
         )
         var imageUri: String? = null
         var fullName: String? = null
@@ -67,22 +104,22 @@ class RepositoryImpl(
         val emails = mutableListOf<EmailData>()
         val addresses = mutableListOf<AddressData>()
         fun receiveTypeLabel(
-            cursor: Cursor,
+            dataCursor: Cursor,
             typeColumn: String,
             labelColumn: String,
             getTypeLabel: (Resources, Int, CharSequence) -> CharSequence
         ): String {
             val type =
-                cursor.getInt(cursor.getColumnIndexOrThrow(typeColumn))
+                dataCursor.getInt(dataCursor.getColumnIndexOrThrow(typeColumn))
             val labelValue =
-                cursor.getString(cursor.getColumnIndexOrThrow(labelColumn)) ?: ""
+                dataCursor.getString(dataCursor.getColumnIndexOrThrow(labelColumn)) ?: ""
             return getTypeLabel(
                 context.resources,
                 type,
                 labelValue
             ).toString()
         }
-        cursor?.use {
+        dataCursor?.use {
             while (it.moveToNext()) {
                 if (fullName == null)
                     fullName =
@@ -153,7 +190,7 @@ class RepositoryImpl(
             addresses = addresses,
             organization = organization,
             birthday = birthday
-        )
+        ).toContactUI()
     }
 
 

@@ -4,8 +4,8 @@ import com.example.epamcomposecontactslist.data.ContactData
 
 interface Repository {
 
-    suspend fun loadContacts(): List<ContactData>
+    suspend fun loadContacts(): List<ContactItemUI>
 
-    suspend fun loadContact(contactId: String): ContactData
+    suspend fun loadContact(contactId: String): ContactUI
 
 }
