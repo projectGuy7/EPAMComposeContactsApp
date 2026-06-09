@@ -22,17 +22,17 @@ fun ContactData.toContactUI(): ContactUI {
 
 fun PhoneNumberData.toPhoneNumber() = PhoneNumber(
     type = type,
-    phoneNumber = phoneNumber
+    data = phoneNumber
 )
 
 fun EmailData.toEmail() = Email(
     type = type,
-    email = email
+    data = email
 )
 
 fun AddressData.toAddress() = Address(
     type = type,
-    address = address
+    data = address
 )
 
 fun ContactItemData.toContactItemUI() = ContactItemUI(

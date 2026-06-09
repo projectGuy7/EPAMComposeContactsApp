@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 
 data class ContactUI(
-    val id: Int,
+    val id: Int = 0,
     val imageUri: String? = null,
     val fullName: String = "",
     val phoneNumbers: ImmutableList<PhoneNumber> = persistentListOf(),
@@ -16,17 +16,21 @@ data class ContactUI(
     val birthday: String = ""
 )
 
+sealed class ContactData() {
+    abstract val type: String
+    abstract val data: String
+}
 data class PhoneNumber(
-    val type: String,
-    val phoneNumber: String
-)
+    override val type: String,
+    override val data: String
+): ContactData()
 
 data class Email(
-    val type: String,
-    val email: String
-)
+    override val type: String,
+    override val data: String
+): ContactData()
 
 data class Address(
-    val type: String,
-    val address: String
-)
+    override val type: String,
+    override val data: String
+): ContactData()

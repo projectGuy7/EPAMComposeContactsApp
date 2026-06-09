@@ -127,6 +127,7 @@ class ContactListFragment : Fragment() {
                                 duration = SnackbarDuration.Short
                             )
                         }
+                        contactsViewModel.onEvent(ContactsIntent.ClearErrorMessage)
                     }
                     LaunchedEffect(Unit) {
                         contactsViewModel.onEvent(ContactsIntent.LoadContacts)
@@ -143,6 +144,7 @@ class ContactListFragment : Fragment() {
                             onItemClick = { id ->
                                 parentFragmentManager.commit {
                                     replace(R.id.contact_fragment, ContactDetailsFragment.newInstance(id))
+                                    addToBackStack(null)
                                 }
                             }
                         )
@@ -191,7 +193,8 @@ fun ContactListPreview() {
     ContactList(
         Modifier.fillMaxSize(),
         contactsListState = ContactListUI(),
-        onEvent = {}
+        onEvent = {},
+        onItemClick = {}
     )
 }
 
