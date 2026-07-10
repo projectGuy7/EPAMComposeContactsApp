@@ -1,11 +1,10 @@
-package com.example.epamcomposecontactslist.domain
+package com.example.epamcomposecontactslist.presentation
 
-import android.net.Uri
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 
-data class ContactUI(
+data class ContactScreenState(
     val id: Int = 0,
     val imageUri: String? = null,
     val fullName: String = "",

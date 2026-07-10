@@ -1,14 +1,14 @@
 package com.example.epamcomposecontactslist.data
 
-import com.example.epamcomposecontactslist.domain.Address
-import com.example.epamcomposecontactslist.domain.ContactItemUI
-import com.example.epamcomposecontactslist.domain.ContactUI
-import com.example.epamcomposecontactslist.domain.Email
-import com.example.epamcomposecontactslist.domain.PhoneNumber
+import com.example.epamcomposecontactslist.presentation.Address
+import com.example.epamcomposecontactslist.presentation.ContactItemUI
+import com.example.epamcomposecontactslist.presentation.ContactScreenState
+import com.example.epamcomposecontactslist.presentation.Email
+import com.example.epamcomposecontactslist.presentation.PhoneNumber
 import kotlinx.collections.immutable.toPersistentList
 
-fun ContactData.toContactUI(): ContactUI {
-    return ContactUI(
+fun ContactData.toContactUI(): ContactScreenState {
+    return ContactScreenState(
         id = id.toIntOrNull() ?: 0,
         imageUri = imageUri,
         fullName = fullName.orEmpty(),

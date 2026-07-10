@@ -1,6 +1,4 @@
-package com.example.epamcomposecontactslist.domain
-
-import android.net.Uri
+package com.example.epamcomposecontactslist.presentation
 
 data class ContactItemUI(
     val id: Int = 0,
